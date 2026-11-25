@@ -1,0 +1,36 @@
+# MediaMTX config, written for v1.23.0. Run from this folder: .\bin\mediamtx.exe mediamtx.yml
+
+# WebRTC: viewers watch here. Plain HTTP is enough for watching on the home network; only capturing
+# a camera in a browser needs HTTPS. Remote viewers get HTTPS through Tailscale (step 2).
+webrtc: true
+webrtcAddress: :8889
+webrtcLocalUDPAddress: :8189
+webrtcEncryption: false
+
+# RTSP server: for the detector only, so it listens on this PC alone.
+rtsp: true
+rtspAddress: 127.0.0.1:8554
+rtspTransports: [tcp]
+
+rtmp: false
+hls: false
+srt: false
+moq: false
+
+# No passwords yet: any device on the home network or in the Tailscale network can watch.
+# Narrow 192.168.0.0/16 to your own network, and add users before giving anyone else access.
+authInternalUsers:
+  - user: any
+    pass:
+    ips: ["127.0.0.1", "::1", "192.168.0.0/16", "100.64.0.0/10"]
+    permissions:
+      - action: read
+        path: dog
+
+paths:
+  dog:
+    # MediaMTX pulls the stream from the IP Webcam app on the phone. Replace the address with the
+    # phone's, and the file name with the one IP Webcam lists (prefer one with Opus audio).
+    # See docs/step-1-live-video.md.
+    source: rtsp://192.168.1.60:8080/h264_opus.sdp
+    rtspTransport: tcp

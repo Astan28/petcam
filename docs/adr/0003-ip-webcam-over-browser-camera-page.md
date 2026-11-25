@@ -1,0 +1,3 @@
+# IP Webcam as the camera, with MediaMTX pulling its stream
+
+The camera phone runs the IP Webcam app and MediaMTX pulls its RTSP stream. We first planned our own camera web page in the phone's browser, which needs an mkcert certificate installed on the phone, depends on an old Chrome, and tends to stop when the screen turns off. We chose the app because it removes all of that, and the stream handling we want to learn (MediaMTX, recording, the detector reading the stream, live view) stays ours. The cost is a closed third-party app and audio that must be Opus, since MediaMTX does not convert audio. The browser page remains the documented fallback in `docs/step-1-live-video.md`.

@@ -1,0 +1,23 @@
+node_modules/
+dist/
+.venv/
+__pycache__/
+
+# secrets and certificates
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.crt
+
+# local binaries, recordings and models
+media/bin/
+recordings/
+clips/
+*.pt
+*.onnx
+*.tflite
+
+# local databases
+*.db
