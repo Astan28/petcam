@@ -1,0 +1,6 @@
+{
+  "apiUrl": "http://127.0.0.1:3000",
+  "streamUrl": "rtsp://127.0.0.1:8554/dog",
+  "barking": { "startScore": 0.3, "keepScore": 0.15, "quietSeconds": 3 },
+  "crash": { "startScore": 0.2, "keepScore": 0.15, "quietSeconds": 1, "jumpDb": 10 }
+}
