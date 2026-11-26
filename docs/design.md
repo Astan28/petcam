@@ -37,6 +37,15 @@ Later, only if needed: **room changed** (compare the room with a reference pictu
 start of the session, ignoring the dog; only if real incidents are missed, since changing light
 gives false alarms) and **no movement / out of view** (logged only).
 
+Optional, after the handover: **destruction** (the dog chewing, tearing or knocking things over). A
+small vision-language model run locally through Ollama (for example Moondream, Qwen2.5-VL 3B or
+Gemma 3 4B) looks at a frame and answers whether the dog is destroying something, and what. It runs
+only as a second opinion when something else triggers it (a crash sound, the dog in the forbidden
+zone, a lot of movement), not on every frame: small models are slow on a laptop and make things up
+on dim, low-resolution frames, and one frame shows no movement. Its description can go into the
+alert ("the dog is chewing a cushion"). It is one more event type with its own alert rule, so the
+rest of the design stays as it is (ADR 0002).
+
 An event has: type, start time, end time (empty while it is still going on), confidence. Its footage
 is the recording between those times. Each event type has an alert rule: **alert**, **log only** or **off**,
 with a minimum gap between alerts. These rules live in a config file. An alert goes out as soon as an
@@ -65,6 +74,8 @@ event crosses its threshold (for example barking for 20 seconds), not when it en
 7. **Measure it**: a bigger set of recorded clips, counting missed events and false alarms.
 8. **Handover** to her laptop: setup check, desktop shortcut, her phone on Tailscale. Done when she
    can start a session in under a minute.
+9. **Optional: destruction**, with a local vision-language model through Ollama (see Events). Only
+   after the handover, so its speed is measured on the Dell G15 and its graphics card.
 
 Later: room changed, no movement, Web Push, using the GPU, a settings page, an AI summary of the
 day built from the event log.

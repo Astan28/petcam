@@ -18,6 +18,10 @@ clips/
 *.pt
 *.onnx
 *.tflite
+*.part
 
 # local databases
 *.db
+
+# audio of the home: never commit
+detector/samples/

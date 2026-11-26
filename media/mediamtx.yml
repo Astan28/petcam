@@ -12,6 +12,12 @@ rtsp: true
 rtspAddress: 127.0.0.1:8554
 rtspTransports: [tcp]
 
+# Playback: serves any time range of a recording, e.g.
+# http://127.0.0.1:9996/get?path=dog&start=2026-12-25T12:00:00Z&duration=70
+# This PC only: phones reach it through `tailscale serve` (step 2).
+playback: true
+playbackAddress: 127.0.0.1:9996
+
 rtmp: false
 hls: false
 srt: false
@@ -26,11 +32,20 @@ authInternalUsers:
     permissions:
       - action: read
         path: dog
+      - action: playback
+        path: dog
 
 paths:
   dog:
-    # MediaMTX pulls the stream from the IP Webcam app on the phone. Replace the address with the
-    # phone's, and the file name with the one IP Webcam lists (prefer one with Opus audio).
-    # See docs/step-1-live-video.md.
-    source: rtsp://192.168.1.60:8080/h264_opus.sdp
+    # MediaMTX pulls the stream from the IP Webcam app on the phone (H.264 video, Opus audio).
+    # IP Webcam asks for a login: keep it out of this file. start-session.ps1 adds
+    # PETCAM_CAMERA_USER and PETCAM_CAMERA_PASSWORD from .env to this address when it starts
+    # MediaMTX. See docs/step-1-live-video.md.
+    source: rtsp://192.168.1.197:8080/h264_opus.sdp
     rtspTransport: tcp
+    # Record the whole session (docs/adr/0001). The default recordPath writes to ./recordings/dog/
+    # (ignored by git) and contains %f, which playback needs.
+    record: true
+    recordFormat: fmp4
+    recordSegmentDuration: 10m
+    recordDeleteAfter: 7d

@@ -104,18 +104,18 @@ version 119.
 
 | Item | Result |
 |---|---|
-| Model / Android / MIUI | |
-| IP Webcam version, developer name, minimum Android on Play Store | |
-| Battery condition | |
-| Every RTSP address offered, with its video and audio codec (from VLC) | |
-| RTSP address and audio format used | |
-| Noise suppression switch? | |
-| Delay | |
+| Model / Android / MIUI | Redmi 4A / Android 7.1.2 / MIUI 10.2.3 (same Wi-Fi as the PC, network 192.168.x) |
+| IP Webcam version, developer name, minimum Android on Play Store | 1.19.0.913, installs on Android 7.1.2 |
+| Battery condition | OK, no swelling |
+| Every RTSP address offered, with its video and audio codec (from VLC) | All need the app's login (digest). `h264_opus.sdp`: H.264 + Opus 48 kHz stereo; `h264_ulaw.sdp`: H.264 + G.711 µ-law 8 kHz; `h264_aac.sdp`: H.264 + AAC 44.1 kHz mono; `h264_pcm.sdp`: H.264 + L16 PCM 44.1 kHz mono; `h264.sdp`: H.264 only (checked with RTSP DESCRIBE, not VLC) |
+| RTSP address and audio format used | `rtsp://192.168.1.197:8080/h264_opus.sdp`, Opus |
+| Noise suppression switch? | None (only "detection sensitivity", for the app's own motion and sound detection) |
+| Delay | 2–3 s (phone → MediaMTX → web app Live screen); picture and Opus sound both play |
 | Sound range (voice, dropped spoon) | |
 | Low-light picture | |
 | Wi-Fi at the mounting spot | |
-| Survives screen off? | |
-| Recovers after Wi-Fi drop / MediaMTX restart? | |
-| 30-minute run: drops, temperature, battery | |
+| Survives screen off? | Yes |
+| Recovers after Wi-Fi drop / MediaMTX restart? | Yes, both on their own. Ctrl+C stopped the session cleanly (the API recorded the session's end) and `start-session.ps1` started it again |
+| 30-minute run: drops, temperature, battery | Not done yet |
 | Browser fallback (only if needed) | |
 | Anything surprising | |
