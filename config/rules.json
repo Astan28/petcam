@@ -1,0 +1,5 @@
+{
+  "barking": { "mode": "alert", "thresholdSeconds": 20, "minGapSeconds": 600 },
+  "forbidden-zone": { "mode": "alert", "thresholdSeconds": 5, "minGapSeconds": 600 },
+  "crash": { "mode": "alert", "thresholdSeconds": 0, "minGapSeconds": 60 }
+}

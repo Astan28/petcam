@@ -15,11 +15,23 @@ export const defaultRules: Rules = {
 export interface SentAlert {
   id: string;
   type: string;
+  reason?: string | null;
+  endedAt?: string | null;
 }
 
-export function buildTestApp(rules: Rules = defaultRules, options: { failing?: boolean } = {}) {
+export interface SessionMessage {
+  kind: 'started' | 'stopped';
+  startedAt: string;
+  endedAt: string | null;
+}
+
+export function buildTestApp(
+  rules: Rules = defaultRules,
+  options: { failing?: boolean; playbackUrl?: string; liveUrl?: string; databasePath?: string; now?: Date } = {},
+) {
   const alerts: SentAlert[] = [];
-  let current = start;
+  const sessionMessages: SessionMessage[] = [];
+  let current = options.now ?? start;
   const app = buildApp({
     rules,
     notifier: {
@@ -27,14 +39,24 @@ export function buildTestApp(rules: Rules = defaultRules, options: { failing?: b
         if (options.failing) throw new Error('Discord is down');
         alerts.push(event);
       },
+      async sessionStarted(session) {
+        sessionMessages.push({ kind: 'started', ...session });
+      },
+      async sessionStopped(session) {
+        sessionMessages.push({ kind: 'stopped', ...session });
+      },
     },
+    watchdogIntervalMs: 0,
+    playbackUrl: options.playbackUrl,
+    liveUrl: options.liveUrl,
     now: () => current,
-    databasePath: ':memory:',
+    databasePath: options.databasePath ?? ':memory:',
   });
 
   return {
     app,
     alerts,
+    sessionMessages,
     setNow(date: Date) {
       current = date;
     },
@@ -43,6 +65,12 @@ export function buildTestApp(rules: Rules = defaultRules, options: { failing?: b
     },
     async update(id: string, body: object = {}) {
       return app.inject({ method: 'PATCH', url: `/events/${id}`, payload: body });
+    },
+    async heartbeat(streamOk: boolean) {
+      return app.inject({ method: 'POST', url: '/heartbeat', payload: { streamOk } });
+    },
+    async get(url: string) {
+      return (await app.inject({ method: 'GET', url })).json();
     },
     async list() {
       const response = await app.inject({ method: 'GET', url: '/events' });

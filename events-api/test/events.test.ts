@@ -22,6 +22,8 @@ test('a reported event is stored and listed as ongoing', async () => {
     endedAt: null,
     confidence: 0.9,
     alerted: false,
+    reason: null,
+    footageUrl: null,
   });
   await api.app.close();
 });
@@ -151,4 +153,36 @@ test('a system event alerts when it starts and again when it ends', async () => 
   assert.equal(down.json().decision, 'alert');
   assert.equal(api.alerts.length, 2);
   await api.app.close();
+});
+
+test('listed events link to their footage: a fixed window while ongoing, the event plus 10 s around it once ended', async () => {
+  const api = buildTestApp(defaultRules, { playbackUrl: 'http://petcam-laptop:9996' });
+  const { id } = (await api.report({ type: 'barking', startedAt: start.toISOString(), confidence: 0.9 })).json();
+  await api.report({ type: 'crash', startedAt: at(100).toISOString(), confidence: 0.9 });
+  const ongoing = await api.list();
+
+  await api.update(id, { endedAt: at(25).toISOString() });
+  const ended = await api.list();
+
+  assert.equal(
+    ongoing.find((e) => e.type === 'barking')!.footageUrl,
+    'http://petcam-laptop:9996/get?path=dog&start=2026-12-25T11%3A59%3A50.000Z&duration=70',
+  );
+  assert.equal(
+    ended.find((e) => e.type === 'barking')!.footageUrl,
+    'http://petcam-laptop:9996/get?path=dog&start=2026-12-25T11%3A59%3A50.000Z&duration=45',
+  );
+  await api.app.close();
+});
+
+test('without a playback address, and for system events, the footage link is empty', async () => {
+  const api = buildTestApp();
+  await api.report({ type: 'barking', startedAt: start.toISOString(), confidence: 0.9 });
+  const withPlayback = buildTestApp(defaultRules, { playbackUrl: 'http://petcam-laptop:9996' });
+  await withPlayback.report({ type: 'system', startedAt: start.toISOString(), confidence: 1 });
+
+  assert.equal((await api.list())[0].footageUrl, null);
+  assert.equal((await withPlayback.list())[0].footageUrl, null);
+  await api.app.close();
+  await withPlayback.app.close();
 });

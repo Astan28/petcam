@@ -7,6 +7,8 @@ export interface StoredEvent {
   endedAt: string | null;
   confidence: number;
   alerted: boolean;
+  /** Only for system events: what went wrong. */
+  reason: string | null;
 }
 
 interface Row {
@@ -16,6 +18,7 @@ interface Row {
   ended_at: string | null;
   confidence: number;
   alerted: number;
+  reason: string | null;
 }
 
 const toEvent = (row: Row): StoredEvent => ({
@@ -25,6 +28,7 @@ const toEvent = (row: Row): StoredEvent => ({
   endedAt: row.ended_at,
   confidence: row.confidence,
   alerted: row.alerted === 1,
+  reason: row.reason,
 });
 
 export function createEventStore(databasePath: string) {
@@ -36,15 +40,21 @@ export function createEventStore(databasePath: string) {
       started_at text not null,
       ended_at text,
       confidence real not null,
-      alerted integer not null default 0
-    )
+      alerted integer not null default 0,
+      reason text
+    );
+    create table if not exists sessions (
+      id integer primary key autoincrement,
+      started_at text not null,
+      ended_at text
+    );
   `);
 
   return {
     insert(event: StoredEvent) {
       db.prepare(
-        'insert into events (id, type, started_at, ended_at, confidence, alerted) values (?, ?, ?, ?, ?, ?)',
-      ).run(event.id, event.type, event.startedAt, event.endedAt, event.confidence, event.alerted ? 1 : 0);
+        'insert into events (id, type, started_at, ended_at, confidence, alerted, reason) values (?, ?, ?, ?, ?, ?, ?)',
+      ).run(event.id, event.type, event.startedAt, event.endedAt, event.confidence, event.alerted ? 1 : 0, event.reason);
     },
     get(id: string): StoredEvent | undefined {
       const row = db.prepare('select * from events where id = ?').get(id) as unknown as Row | undefined;
@@ -59,6 +69,15 @@ export function createEventStore(databasePath: string) {
     },
     markAlerted(id: string) {
       db.prepare('update events set alerted = 1 where id = ?').run(id);
+    },
+    startSession(startedAt: string): number {
+      const result = db.prepare('insert into sessions (started_at) values (?)').run(startedAt);
+      return Number(result.lastInsertRowid);
+    },
+    /** Ends the session and every event still open: nothing can still be going on once it stops. */
+    endSession(id: number, endedAt: string) {
+      db.prepare('update sessions set ended_at = ? where id = ?').run(endedAt, id);
+      db.prepare('update events set ended_at = ? where ended_at is null').run(endedAt);
     },
     list(): StoredEvent[] {
       const rows = db.prepare('select * from events order by started_at desc').all() as unknown as Row[];
