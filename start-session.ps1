@@ -1,6 +1,16 @@
 # Starts a PetCam session: MediaMTX, the API (which serves the web app) and, once it exists, the
 # detector. Keeps the laptop awake while it runs. Stop it with Ctrl+C or by closing this window:
 # every process shares this console, so they all stop with it (the API then sends "PetCam stopped").
+#
+#   .\start-session.ps1                  the phone's stream (PETCAM_CAMERA_URL in .env)
+#   .\start-session.ps1 -FakeCamera      no phone: a test picture with the scenario sound on a loop
+#                                        (detector\samples\scenario.wav: uv run petcam-scenario)
+#   .\start-session.ps1 -FakeCamera -FakeCameraVideo dog.mp4   the same, with a video file's picture
+
+param(
+    [switch]$FakeCamera,
+    [string]$FakeCameraVideo
+)
 
 $ErrorActionPreference = 'Stop'
 $root = $PSScriptRoot
@@ -26,21 +36,58 @@ try {
             ForEach-Object { $envFile[$Matches[1]] = $Matches[2].Trim().Trim('"', "'") }
     }
 
-    # The phone's address and IP Webcam's login live in .env, never in the committed
-    # mediamtx.yml: put them together here and hand them to MediaMTX through its MTX_* override.
-    $camera = $envFile['PETCAM_CAMERA_URL']
-    if (-not ($camera -match '^rtsp://(.+)$')) {
-        Write-Host 'Set PETCAM_CAMERA_URL in .env to the phone''s stream, e.g. rtsp://192.168.1.197:8080/h264_opus.sdp'
-        return
+    $mtxSet = @('MTX_PATHS_DOG_SOURCE')
+    if ($FakeCamera) {
+        # No phone: MediaMTX accepts a stream sent to it, and starts FFmpeg (restarting it if it
+        # stops) to send a picture and the scenario sound on a loop. Forward slashes, because
+        # MediaMTX splits the command like a Unix shell, where a backslash escapes.
+        $sound = "$root\detector\samples\scenario.wav"
+        if (-not (Test-Path $sound)) {
+            Write-Host 'No scenario sound yet. Build it once: cd detector; uv run petcam-scenario'
+            return
+        }
+        $ffmpeg = (Get-Command ffmpeg -ErrorAction SilentlyContinue).Source
+        if (-not $ffmpeg) {
+            $env:Path = [Environment]::GetEnvironmentVariable('Path', 'User') + ';' + $env:Path
+            $ffmpeg = (Get-Command ffmpeg -ErrorAction SilentlyContinue).Source
+        }
+        if (-not $ffmpeg) {
+            Write-Host 'FFmpeg is needed for the fake camera: winget install Gyan.FFmpeg'
+            return
+        }
+        if ($FakeCameraVideo) {
+            $video = "-re -stream_loop -1 -i " + ((Resolve-Path $FakeCameraVideo).Path -replace '\\', '/')
+        } else {
+            $video = '-re -f lavfi -i testsrc2=size=1280x720:rate=15'
+        }
+        $env:MTX_PATHS_DOG_SOURCE = 'publisher'
+        $env:MTX_PATHS_DOG_RUNONINIT = (($ffmpeg -replace '\\', '/') + " -hide_banner -loglevel warning $video " +
+            "-re -stream_loop -1 -i $($sound -replace '\\', '/') -map 0:v -map 1:a " +
+            '-c:v libx264 -preset veryfast -tune zerolatency -pix_fmt yuv420p -g 30 -b:v 1500k ' +
+            '-c:a libopus -b:a 64k -ar 48000 -ac 1 -f rtsp -rtsp_transport tcp rtsp://127.0.0.1:8554/dog')
+        $env:MTX_PATHS_DOG_RUNONINITRESTART = 'yes'
+        $mtxSet += 'MTX_PATHS_DOG_RUNONINIT', 'MTX_PATHS_DOG_RUNONINITRESTART'
+        Write-Host 'Fake camera: test picture and scenario sound instead of the phone.'
+        Write-Host 'Alerts go out as usual: a crash about every 3 minutes, barking every 10.'
     }
-    $cameraAddress = $Matches[1]
-    if ($envFile['PETCAM_CAMERA_USER'] -and $envFile['PETCAM_CAMERA_PASSWORD']) {
-        $login = [uri]::EscapeDataString($envFile['PETCAM_CAMERA_USER']) + ':' +
-            [uri]::EscapeDataString($envFile['PETCAM_CAMERA_PASSWORD'])
-        $env:MTX_PATHS_DOG_SOURCE = "rtsp://$login@$cameraAddress"
-    } else {
-        Write-Host 'No camera login in .env (PETCAM_CAMERA_USER, PETCAM_CAMERA_PASSWORD): connecting without one.'
-        $env:MTX_PATHS_DOG_SOURCE = $camera
+
+    if (-not $FakeCamera) {
+        # The phone's address and IP Webcam's login live in .env, never in the committed
+        # mediamtx.yml: put them together here and hand them to MediaMTX through its MTX_* override.
+        $camera = $envFile['PETCAM_CAMERA_URL']
+        if (-not ($camera -match '^rtsp://(.+)$')) {
+            Write-Host 'Set PETCAM_CAMERA_URL in .env to the phone''s stream, e.g. rtsp://192.168.1.197:8080/h264_opus.sdp'
+            return
+        }
+        $cameraAddress = $Matches[1]
+        if ($envFile['PETCAM_CAMERA_USER'] -and $envFile['PETCAM_CAMERA_PASSWORD']) {
+            $login = [uri]::EscapeDataString($envFile['PETCAM_CAMERA_USER']) + ':' +
+                [uri]::EscapeDataString($envFile['PETCAM_CAMERA_PASSWORD'])
+            $env:MTX_PATHS_DOG_SOURCE = "rtsp://$login@$cameraAddress"
+        } else {
+            Write-Host 'No camera login in .env (PETCAM_CAMERA_USER, PETCAM_CAMERA_PASSWORD): connecting without one.'
+            $env:MTX_PATHS_DOG_SOURCE = $camera
+        }
     }
 
     # With Tailscale set up (setup-tailscale.ps1), every device opens PetCam at the laptop's
@@ -113,6 +160,6 @@ try {
     $started | Where-Object { -not $_.HasExited } | ForEach-Object { Stop-Process -Id $_.Id -Force -ErrorAction SilentlyContinue }
     [void][PetCam.Power]::SetThreadExecutionState($ES_CONTINUOUS)
     # Don't leave the camera login, or anything else set here, in this terminal after the session.
-    Remove-Item Env:MTX_PATHS_DOG_SOURCE -ErrorAction SilentlyContinue
+    foreach ($name in $mtxSet) { Remove-Item "Env:$name" -ErrorAction SilentlyContinue }
     foreach ($name in $setForApi) { Remove-Item "Env:$name" -ErrorAction SilentlyContinue }
 }

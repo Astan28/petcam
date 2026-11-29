@@ -6,7 +6,8 @@ barking or entering a forbidden zone, logs them and sends notifications.
 **Status:** the phone streams video and Opus sound through MediaMTX to the web app (see the
 [phone test](docs/phone-test.md) results). The API (events, alert rules, Discord alerts, system
 alerts, sessions), the web app and the sound detector (barking, crash or sudden noise, with YAMNet)
-are built and tested. The detector's thresholds are starting values until real recordings tune
+are built and tested. The detector's thresholds are measured on public sound clips (ESC-50, see
+[detector measurements](docs/detector-measurements.md)); recordings from the real room confirm
 them. Viewing from anywhere goes through Tailscale. Not built yet: the forbidden zone.
 
 | Folder | Contents |
@@ -53,4 +54,11 @@ pnpm build                                # what the API serves in a session
 
 cd detector; uv sync; uv run pytest       # detector tests (no model needed)
 uv run petcam-detector                    # the detector alone; settings in config/detector.json
+uv run petcam-measure                     # how well it detects, on ESC-50 clips (downloads them once)
+uv run petcam-scenario                    # builds the fake camera's sound from ESC-50 clips
 ```
+
+No phone or dog at hand? `.\start-session.ps1 -FakeCamera` runs everything with a test picture and a
+looping sound scenario (barking long enough to alert, glass breaking, everyday sounds) instead of the
+phone. It needs FFmpeg (`winget install Gyan.FFmpeg`) and the scenario built once. Alerts go out as
+usual, so expect Discord messages; `-FakeCameraVideo dog.mp4` uses a video's picture instead.

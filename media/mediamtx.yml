@@ -35,6 +35,10 @@ authInternalUsers:
         path: dog
       - action: playback
         path: dog
+      # Only for the fake camera (start-session.ps1 -FakeCamera), where FFmpeg on this PC sends the
+      # stream; with the phone as source, MediaMTX refuses anything sent to it anyway.
+      - action: publish
+        path: dog
 
 paths:
   dog:

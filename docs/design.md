@@ -1,8 +1,9 @@
 # Design and roadmap
 
 Roadmap steps 1, 2 and 4 are built; step 2 was checked on a phone on mobile data (live view,
-footage, and a Discord alert's footage link). Steps 3 and 6 are built except for the recorded test clips: the
-detector's thresholds still need tuning on real recordings. See the [README](../README.md) for the status. The decisions behind the design are in
+footage, and a Discord alert's footage link). Steps 3 and 6 are built and measured on ESC-50 clips
+([detector measurements](detector-measurements.md)); recordings from the real room confirm the
+thresholds. See the [README](../README.md) for the status. The decisions behind the design are in
 [notes.md](notes.md).
 
 ```

@@ -11,6 +11,8 @@ dependencies = [
 
 [project.scripts]
 petcam-detector = "petcam_detector.main:main"
+petcam-measure = "petcam_detector.measure:main"
+petcam-scenario = "petcam_detector.scenario:main"
 
 [dependency-groups]
 dev = ["pytest>=8"]
