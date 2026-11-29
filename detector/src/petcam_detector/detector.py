@@ -9,22 +9,17 @@ from __future__ import annotations
 import logging
 import math
 from collections.abc import Callable, Iterable, Iterator
-from datetime import UTC, datetime
 
 import numpy as np
 
 from petcam_detector.api import ApiClient, ApiError
-from petcam_detector.sound_events import WINDOW_SECONDS, Change, Event, EventSettings, EventType, SoundEvents
+from petcam_detector.reporter import EventReporter
+from petcam_detector.sound_events import WINDOW_SECONDS, Change, EventSettings, EventType, SoundEvents
 
-HEARTBEAT_SECONDS = 2.0  # also how often an ongoing event is updated
+HEARTBEAT_SECONDS = 2.0
 RECONNECT_SECONDS = 5.0
 
 log = logging.getLogger("petcam.detector")
-
-
-def iso(t: float) -> str:
-    """Seconds since the epoch as the API's timestamps: UTC, milliseconds."""
-    return datetime.fromtimestamp(round(t, 3), UTC).isoformat(timespec="milliseconds").replace("+00:00", "Z")
 
 
 def level_db(samples: np.ndarray) -> float:
@@ -49,8 +44,7 @@ class Detector:
         self._api = api
         self._clock = clock
         self._sleep = sleep
-        self._ids: dict[EventType, str | None] = {}  # None: the report failed, so no updates
-        self._last_sent: dict[EventType, float] = {}
+        self._reporter = EventReporter(api, clock)
         self._last_heartbeat: float | None = None
         self._connected = False
 
@@ -84,9 +78,7 @@ class Detector:
         bark, crash = self._classify(samples)
         self._send_changes(self._events.feed(now - WINDOW_SECONDS, bark, crash, level_db(samples)))
         for event in self._events.ongoing():
-            if now - self._last_sent[event.type] >= HEARTBEAT_SECONDS:
-                self._last_sent[event.type] = now
-                self._update(event, {"confidence": round(event.peak, 3)})
+            self._reporter.still_going(event.type, event.peak)
         if self._last_heartbeat is None or now - self._last_heartbeat >= HEARTBEAT_SECONDS:
             self._heartbeat(True)
 
@@ -103,25 +95,10 @@ class Detector:
             event = change.event
             if change.kind == "opened":
                 log.info("%s started (score %.2f)", event.type, event.peak)
-                self._last_sent[event.type] = self._clock()
-                try:
-                    self._ids[event.type] = self._api.report(event.type, iso(event.start), round(event.peak, 3))
-                except ApiError as error:
-                    self._ids[event.type] = None
-                    log.warning("could not report %s, dropping it: %s", event.type, error)
+                self._reporter.started(event.type, event.type, event.start, event.peak)
             else:
                 log.info("%s ended after %.1f s (peak %.2f)", event.type, event.end - event.start, event.peak)
-                self._update(event, {"endedAt": iso(event.end), "confidence": round(event.peak, 3)})
-                self._ids.pop(event.type, None)
-
-    def _update(self, event: Event, body: dict) -> None:
-        event_id = self._ids.get(event.type)
-        if event_id is None:
-            return
-        try:
-            self._api.update(event_id, body)
-        except ApiError as error:
-            log.warning("could not update %s: %s", event.type, error)
+                self._reporter.ended(event.type, event.end, event.peak)
 
     def _heartbeat(self, stream_ok: bool) -> None:
         self._last_heartbeat = self._clock()

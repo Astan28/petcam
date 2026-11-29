@@ -43,7 +43,7 @@ An event about PetCam itself rather than the dog: the stream has been missing fo
 _Avoid_: Error, outage
 
 **Forbidden zone**:
-An area of the picture, drawn by the owner, that the dog is not allowed to enter.
+An area of the picture, drawn by the owner, that the dog is not allowed to enter. Each has a name, such as "sofa", that its events and alerts carry.
 _Avoid_: Restricted area, no-go area
 
 **Alert**:

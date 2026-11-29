@@ -7,12 +7,14 @@ dependencies = [
     "ai-edge-litert>=2.5",
     "av>=14",
     "numpy>=2.3",
+    "pillow>=12",
 ]
 
 [project.scripts]
 petcam-detector = "petcam_detector.main:main"
 petcam-measure = "petcam_detector.measure:main"
 petcam-scenario = "petcam_detector.scenario:main"
+petcam-snapshot = "petcam_detector.snapshot:main"
 
 [dependency-groups]
 dev = ["pytest>=8"]

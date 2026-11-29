@@ -51,7 +51,7 @@ the home.
                     │  ┌──────────────┐ HTTP ┌─────────────────┐  │    │
                     │  │ Detector     │─────►│ API             │──┼────┘
                     │  │ Python       │      │ Node, TypeScript│  │  alerts  ┌─────────────────┐
-                    │  │ YAMNet, YOLO │      │ rules, alerts   │──┼─────────►│ Discord         │
+                    │  │ sound, video │      │ rules, alerts   │──┼─────────►│ Discord         │
                     │  └──────────────┘      └─────────────────┘  │          │ alert text with │
                     │                               │             │          │ link to footage │
                     │                               ▼             │          └─────────────────┘
@@ -74,8 +74,8 @@ to the API, which stores them, sends Discord alerts and serves the web app.
 | Remote access | Tailscale, `tailscale serve` | Private network and HTTPS; no ports open to the internet |
 | Detection | Python, managed with uv | Audio and video pipeline reading the stream |
 | Audio model | YAMNet (pretrained on AudioSet) | Barking and crash sounds |
-| Vision model | Small YOLO model on ONNX Runtime, CPU only | Finding the dog, about 5 frames per second |
-| Image processing | OpenCV | Frames, drawn areas, zone checks |
+| Vision model | EfficientDet-Lite2 (COCO, Apache 2.0) on LiteRT, CPU only | Finding the dog, 2 frames a second |
+| Video frames | PyAV, NumPy, Pillow | Decoding the stream, zone checks, snapshots for drawing zones |
 | API | Node.js 23 with TypeScript run directly, Fastify | Events, alert rules, alerts, system status; serves the web app |
 | Storage | SQLite | Event log |
 | Web app | React, Vite, TypeScript | Live view over WebRTC, event timeline, playback |

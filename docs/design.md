@@ -1,6 +1,7 @@
 # Design and roadmap
 
-Roadmap steps 1, 2 and 4 are built; step 2 was checked on a phone on mobile data (live view,
+Roadmap steps 1, 2, 4 and 5 are built (step 5 tested on video clips, zones for the real room come
+once the camera is in place); step 2 was checked on a phone on mobile data (live view,
 footage, and a Discord alert's footage link). Steps 3 and 6 are built and measured on ESC-50 clips
 ([detector measurements](detector-measurements.md)); recordings from the real room confirm the
 thresholds. See the [README](../README.md) for the status. The decisions behind the design are in
@@ -33,7 +34,7 @@ Detector (Python) ──HTTP──► API (Node) ──► SQLite event log
 | Event | Approach | Default |
 |---|---|---|
 | Barking, howling | YAMNet audio model; only when it lasts or repeats | alert |
-| Forbidden zone | A small YOLO model finds the dog; check whether it is inside a drawn area | alert |
+| Forbidden zone | EfficientDet-Lite2 finds the dog in two frames a second; the dog is in a named, drawn area when the bottom middle of its box (its feet) is | alert |
 | Crash, sudden noise | Sudden jump in loudness together with a YAMNet crash sound (smash, shatter, thump, bang) | alert |
 | System | No stream for 60 seconds, or the detector stops answering; again when it recovers | alert, cannot be turned off |
 
@@ -50,7 +51,8 @@ on dim, low-resolution frames, and one frame shows no movement. Its description 
 alert ("the dog is chewing a cushion"). It is one more event type with its own alert rule, so the
 rest of the design stays as it is (ADR 0002).
 
-An event has: type, start time, end time (empty while it is still going on), confidence. Its footage
+An event has: type, start time, end time (empty while it is still going on), confidence, and for a
+forbidden-zone event the zone's name. Its footage
 is the recording between those times. Each event type has an alert rule: **alert**, **log only** or **off**,
 with a minimum gap between alerts. These rules live in a config file. An alert goes out as soon as an
 event crosses its threshold (for example barking for 20 seconds), not when it ends.

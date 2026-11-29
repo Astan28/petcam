@@ -28,18 +28,18 @@ def _sha256(path: Path) -> str:
     return hashlib.sha256(path.read_bytes()).hexdigest()
 
 
-def ensure_model(path: Path) -> Path:
+def ensure_model(path: Path, url: str = MODEL_URL, sha256: str = MODEL_SHA256) -> Path:
     """Returns the path of a verified model file, downloading it first if needed."""
-    if path.exists() and _sha256(path) == MODEL_SHA256:
+    if path.exists() and _sha256(path) == sha256:
         return path
-    log.info("downloading the YAMNet model (4 MB) to %s", path)
+    log.info("downloading the model %s to %s", path.name, path)
     path.parent.mkdir(parents=True, exist_ok=True)
     partial = path.with_suffix(".part")
-    with urllib.request.urlopen(MODEL_URL, timeout=60) as response:
+    with urllib.request.urlopen(url, timeout=120) as response:
         partial.write_bytes(response.read())
-    if _sha256(partial) != MODEL_SHA256:
+    if _sha256(partial) != sha256:
         partial.unlink()
-        raise RuntimeError("the downloaded YAMNet model does not match its checksum; not using it")
+        raise RuntimeError(f"the downloaded model {path.name} does not match its checksum; not using it")
     partial.replace(path)
     return path
 
