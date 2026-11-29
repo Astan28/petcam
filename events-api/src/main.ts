@@ -36,6 +36,7 @@ const app = buildApp(
     databasePath: process.env.PETCAM_DB ?? 'petcam.db',
     playbackUrl: process.env.PETCAM_PLAYBACK_URL || undefined,
     liveUrl: process.env.PETCAM_LIVE_URL || 'http://127.0.0.1:8889/dog',
+    remoteUrl: process.env.PETCAM_REMOTE_URL || undefined,
   },
   { logger: true },
 );

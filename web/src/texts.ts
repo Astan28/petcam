@@ -44,4 +44,14 @@ export const texts = {
     nothingYet: 'No events in this session yet.',
   },
   apiDown: 'Cannot reach PetCam. Is the session running?',
+  openOnPhone: 'Open on your phone',
+  phone: {
+    title: 'Open PetCam on your phone',
+    steps: [
+      'Install the Tailscale app on the phone and sign in with the same account as this laptop.',
+      "Point the phone's camera at the code above and open the link.",
+      'In Chrome, tap the menu (⋮), then "Add to Home screen", to open PetCam like an app.',
+    ],
+    notSetUp: 'Phones cannot reach PetCam yet: set up Tailscale on this laptop first (setup-tailscale.ps1).',
+  },
 };

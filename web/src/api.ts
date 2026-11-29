@@ -27,6 +27,8 @@ export interface Session {
 export interface Config {
   liveUrl: string | null;
   footage: boolean;
+  /** Where phones open PetCam, when Tailscale is set up. */
+  remoteUrl: string | null;
 }
 
 async function get<T>(path: string): Promise<T> {

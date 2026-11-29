@@ -27,7 +27,14 @@ export interface SessionMessage {
 
 export function buildTestApp(
   rules: Rules = defaultRules,
-  options: { failing?: boolean; playbackUrl?: string; liveUrl?: string; databasePath?: string; now?: Date } = {},
+  options: {
+    failing?: boolean;
+    playbackUrl?: string;
+    liveUrl?: string;
+    remoteUrl?: string;
+    databasePath?: string;
+    now?: Date;
+  } = {},
 ) {
   const alerts: SentAlert[] = [];
   const sessionMessages: SessionMessage[] = [];
@@ -49,6 +56,7 @@ export function buildTestApp(
     watchdogIntervalMs: 0,
     playbackUrl: options.playbackUrl,
     liveUrl: options.liveUrl,
+    remoteUrl: options.remoteUrl,
     now: () => current,
     databasePath: options.databasePath ?? ':memory:',
   });

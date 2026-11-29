@@ -4,7 +4,8 @@ Roadmap steps 1, 2, 4 and 5 are built (step 5 tested on video clips, zones for t
 once the camera is in place); step 2 was checked on a phone on mobile data (live view,
 footage, and a Discord alert's footage link). Steps 3 and 6 are built and measured on ESC-50 clips
 ([detector measurements](detector-measurements.md)); recordings from the real room confirm the
-thresholds. See the [README](../README.md) for the status. The decisions behind the design are in
+thresholds. Step 8 is built (setup, launcher, update, finding the phone); its "under a minute"
+check waits for a fresh machine and her laptop. See the [README](../README.md) for the status. The decisions behind the design are in
 [notes.md](notes.md).
 
 ```

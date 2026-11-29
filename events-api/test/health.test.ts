@@ -92,12 +92,20 @@ test('stopping the API ends every event still open, without an alert, so nothing
   }
 });
 
-test('the web app can ask where the live view is and whether footage can be played', async () => {
-  const configured = buildTestApp(undefined, { liveUrl: '/live/dog', playbackUrl: '/playback' });
+test('the web app can ask where the live view is, whether footage can be played and where phones open PetCam', async () => {
+  const configured = buildTestApp(undefined, {
+    liveUrl: '/live/dog',
+    playbackUrl: '/playback',
+    remoteUrl: 'https://petcam.example.ts.net',
+  });
   const bare = buildTestApp();
 
-  assert.deepEqual(await configured.get('/config'), { liveUrl: '/live/dog', footage: true });
-  assert.deepEqual(await bare.get('/config'), { liveUrl: null, footage: false });
+  assert.deepEqual(await configured.get('/config'), {
+    liveUrl: '/live/dog',
+    footage: true,
+    remoteUrl: 'https://petcam.example.ts.net',
+  });
+  assert.deepEqual(await bare.get('/config'), { liveUrl: null, footage: false, remoteUrl: null });
   await configured.app.close();
   await bare.app.close();
 });

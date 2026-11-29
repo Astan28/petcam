@@ -34,6 +34,8 @@ export interface AppDeps {
   playbackUrl?: string;
   /** MediaMTX live player page as the viewers reach it. */
   liveUrl?: string;
+  /** Where phones open PetCam (the laptop's Tailscale address), for the "Open on your phone" page. */
+  remoteUrl?: string;
 }
 
 const eventTypes = ['barking', 'forbidden-zone', 'crash', 'system'];
@@ -203,7 +205,11 @@ export function buildApp(deps: AppDeps, options: FastifyServerOptions = {}) {
 
   app.get('/session', async () => session);
 
-  app.get('/config', async () => ({ liveUrl: deps.liveUrl ?? null, footage: Boolean(deps.playbackUrl) }));
+  app.get('/config', async () => ({
+    liveUrl: deps.liveUrl ?? null,
+    footage: Boolean(deps.playbackUrl),
+    remoteUrl: deps.remoteUrl ?? null,
+  }));
 
   return app;
 }

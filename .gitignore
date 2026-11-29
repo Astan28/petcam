@@ -20,8 +20,9 @@ clips/
 *.tflite
 *.part
 
-# local databases
+# local databases and session logs
 *.db
+logs/
 
 # audio of the home: never commit
 detector/samples/
