@@ -27,7 +27,7 @@ import numpy as np
 from petcam_detector.audio import HOP, RATE, WINDOW
 from petcam_detector.config import load_config
 from petcam_detector.detector import level_db
-from petcam_detector.main import DEFAULT_CONFIG, DETECTOR_DIR, MODEL_PATH
+from petcam_detector.main import CONFIG_DEFAULTS, DEFAULT_CONFIG, DETECTOR_DIR, MODEL_PATH
 from petcam_detector.sound_events import EventSettings, SoundEvents
 
 SAMPLES = DETECTOR_DIR / "samples"
@@ -125,7 +125,7 @@ def main() -> None:
     p.add_argument("--show", type=int, default=8, help="how many misses and false alarms to list")
     args = p.parse_args()
 
-    settings = load_config(DEFAULT_CONFIG).events
+    settings = load_config(DEFAULT_CONFIG, CONFIG_DEFAULTS).events
     settings = {
         "barking": replace(
             settings["barking"],

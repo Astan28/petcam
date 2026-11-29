@@ -1,5 +1,9 @@
-"""Reads config/detector.json. Strict, like the API's rules: a typo stops the detector with a clear
-message instead of being ignored."""
+"""Reads config/detector.json and config/zones.json. Strict, like the API's rules: a typo stops the
+detector with a clear message instead of being ignored.
+
+Those files are her own (not in git, so updates never touch them); config/defaults/ holds the ones
+that come with PetCam. A setting her detector.json leaves out takes its default; her zones.json
+replaces the default zones as a whole."""
 
 from __future__ import annotations
 
@@ -131,19 +135,45 @@ def parse_zones(text: str) -> list[Zone]:
     return zones
 
 
-def load_zones(path: Path) -> list[Zone]:
+def _read(path: Path, what: str) -> str | None:
     try:
-        text = path.read_text(encoding="utf-8")
+        return path.read_text(encoding="utf-8")
     except FileNotFoundError:
-        return []
+        return None
     except OSError as error:
-        raise ConfigError(f"zones: cannot read {path} ({error.strerror})") from error
-    return parse_zones(text)
+        raise ConfigError(f"{what}: cannot read {path} ({error.strerror})") from error
 
 
-def load_config(path: Path) -> Config:
+def _merge(defaults, own):
+    if not (isinstance(defaults, dict) and isinstance(own, dict)):
+        return own
+    return {**defaults, **{key: _merge(defaults.get(key), value) for key, value in own.items()}}
+
+
+def _json(text: str, what: str):
     try:
-        text = path.read_text(encoding="utf-8")
-    except OSError as error:
-        raise ConfigError(f"detector config: cannot read {path} ({error.strerror})") from error
-    return parse_config(text)
+        return json.loads(text)
+    except json.JSONDecodeError as error:
+        raise ConfigError(f"{what}: not valid JSON ({error})") from error
+
+
+def load_zones(path: Path, defaults: Path | None = None) -> list[Zone]:
+    text = _read(path, "zones")
+    if text is None and defaults is not None:
+        text = _read(defaults, "zones")
+    return parse_zones(text) if text is not None else []
+
+
+def load_config(path: Path, defaults: Path | None = None) -> Config:
+    own = _read(path, "detector config")
+    if defaults is None:
+        if own is None:
+            raise ConfigError(f"detector config: cannot read {path} (no such file)")
+        return parse_config(own)
+    base = _read(defaults, "detector config")
+    if base is None:
+        raise ConfigError(f"detector config: cannot read {defaults} (no such file)")
+    if own is None:
+        return parse_config(base)
+    merged = _merge(_json(base, "detector config"), _json(own, "detector config"))
+    return parse_config(json.dumps(merged))

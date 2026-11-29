@@ -1,4 +1,4 @@
-import { readFileSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import type { Rules, UserEventType } from './alert-policy.ts';
 
 const eventTypes: UserEventType[] = ['barking', 'forbidden-zone', 'crash'];
@@ -6,12 +6,18 @@ const modes = ['alert', 'log-only', 'off'];
 const fields = ['mode', 'thresholdSeconds', 'minGapSeconds'];
 
 export function parseRules(text: string): Rules {
-  let parsed: unknown;
+  return checkRules(parseJson(text));
+}
+
+function parseJson(text: string): unknown {
   try {
-    parsed = JSON.parse(text);
+    return JSON.parse(text);
   } catch (error) {
     throw new Error(`rules: not valid JSON (${(error as Error).message})`);
   }
+}
+
+function checkRules(parsed: unknown): Rules {
   if (!isObject(parsed)) throw new Error('rules: the file must be a JSON object with one rule per event type');
   const data = parsed;
   if ('system' in data) {
@@ -48,6 +54,21 @@ function isObject(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null && !Array.isArray(value);
 }
 
-export function loadRules(path: string): Rules {
-  return parseRules(readFileSync(path, 'utf8'));
+/**
+ * Her own rules file (not in git, so updates never touch it) over the defaults that come with
+ * PetCam: a rule or field her file leaves out takes its default, and with no file of her own the
+ * defaults are used as they are.
+ */
+export function loadRules(path: string, defaultsPath?: string): Rules {
+  if (!defaultsPath) return parseRules(readFileSync(path, 'utf8'));
+  const defaults = parseJson(readFileSync(defaultsPath, 'utf8'));
+  if (!existsSync(path)) return checkRules(defaults);
+  return checkRules(merge(defaults, parseJson(readFileSync(path, 'utf8'))));
+}
+
+function merge(defaults: unknown, own: unknown): unknown {
+  if (!isObject(defaults) || !isObject(own)) return own;
+  const merged: Record<string, unknown> = { ...defaults };
+  for (const [key, value] of Object.entries(own)) merged[key] = merge(defaults[key], value);
+  return merged;
 }

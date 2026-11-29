@@ -17,7 +17,7 @@ from PIL import ImageDraw, ImageFont
 
 from petcam_detector.config import load_config, load_zones
 from petcam_detector.dog_model import INPUT_SIZE, DogDetector
-from petcam_detector.main import DEFAULT_CONFIG, DEFAULT_ZONES, DETECTOR_DIR, DOG_MODEL_PATH
+from petcam_detector.main import CONFIG_DEFAULTS, DEFAULT_CONFIG, DEFAULT_ZONES, DETECTOR_DIR, DOG_MODEL_PATH, ZONES_DEFAULTS
 
 
 def grab(source: str, at: float) -> av.VideoFrame:
@@ -40,8 +40,8 @@ def main() -> None:
     p.add_argument("--out", default=str(DETECTOR_DIR / "samples" / "snapshot.png"))
     args = p.parse_args()
 
-    config = load_config(DEFAULT_CONFIG)
-    zones = load_zones(Path(args.zones))
+    config = load_config(DEFAULT_CONFIG, CONFIG_DEFAULTS)
+    zones = load_zones(Path(args.zones), ZONES_DEFAULTS)
     frame = grab(args.source or config.stream_url, args.at)
     dogs = DogDetector(DOG_MODEL_PATH, min_score=0.2)(frame.to_ndarray(width=INPUT_SIZE, height=INPUT_SIZE, format="rgb24"))
 

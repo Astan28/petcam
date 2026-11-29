@@ -18,8 +18,11 @@ from petcam_detector.model import Yamnet
 from petcam_detector.video_watcher import VideoWatcher
 
 DETECTOR_DIR = Path(__file__).resolve().parents[2]
-DEFAULT_CONFIG = DETECTOR_DIR.parent / "config" / "detector.json"
-DEFAULT_ZONES = DETECTOR_DIR.parent / "config" / "zones.json"
+CONFIG_DIR = DETECTOR_DIR.parent / "config"
+DEFAULT_CONFIG = CONFIG_DIR / "detector.json"
+DEFAULT_ZONES = CONFIG_DIR / "zones.json"
+CONFIG_DEFAULTS = CONFIG_DIR / "defaults" / "detector.json"
+ZONES_DEFAULTS = CONFIG_DIR / "defaults" / "zones.json"
 MODEL_PATH = DETECTOR_DIR / "models" / "yamnet.tflite"
 DOG_MODEL_PATH = DETECTOR_DIR / "models" / "efficientdet_lite2.tflite"
 
@@ -33,8 +36,8 @@ def _stop_on(signum, frame):
 def main() -> int:
     logging.basicConfig(level=logging.INFO, format="%(asctime)s detector %(levelname)s %(message)s")
     try:
-        config = load_config(Path(os.environ.get("PETCAM_DETECTOR_CONFIG", DEFAULT_CONFIG)))
-        zones = load_zones(Path(os.environ.get("PETCAM_ZONES", DEFAULT_ZONES)))
+        config = load_config(Path(os.environ.get("PETCAM_DETECTOR_CONFIG", DEFAULT_CONFIG)), CONFIG_DEFAULTS)
+        zones = load_zones(Path(os.environ.get("PETCAM_ZONES", DEFAULT_ZONES)), ZONES_DEFAULTS)
         classify = Yamnet(MODEL_PATH)
         detect_dogs = None
         if zones:

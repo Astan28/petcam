@@ -1,6 +1,9 @@
 import assert from 'node:assert/strict';
+import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import { test } from 'node:test';
-import { parseRules } from '../src/rules.ts';
+import { loadRules, parseRules } from '../src/rules.ts';
 
 const valid = {
   barking: { mode: 'alert', thresholdSeconds: 20, minGapSeconds: 600 },
@@ -58,4 +61,24 @@ test('text that is not a JSON object is rejected with a rules error', () => {
   assert.throws(() => parseRules('{ "barking": '), /^Error: rules: /);
   assert.throws(() => parseRules('[]'), /^Error: rules: /);
   assert.throws(() => parseRules(withChange({ crash: 'alert' })), /crash/);
+});
+
+test('her rules file wins where it has a value; anything it lacks comes from the defaults', () => {
+  const dir = mkdtempSync(join(tmpdir(), 'petcam-rules-'));
+  try {
+    const defaults = join(dir, 'defaults.json');
+    const local = join(dir, 'rules.json');
+    writeFileSync(defaults, JSON.stringify(valid));
+
+    assert.deepEqual(loadRules(local, defaults), valid, 'no file of her own: the defaults');
+
+    writeFileSync(local, JSON.stringify({ barking: { thresholdSeconds: 60 }, crash: { mode: 'alert', thresholdSeconds: 0, minGapSeconds: 30 } }));
+    assert.deepEqual(loadRules(local, defaults), {
+      barking: { mode: 'alert', thresholdSeconds: 60, minGapSeconds: 600 },
+      'forbidden-zone': { mode: 'log-only', thresholdSeconds: 5, minGapSeconds: 600 },
+      crash: { mode: 'alert', thresholdSeconds: 0, minGapSeconds: 30 },
+    });
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
 });

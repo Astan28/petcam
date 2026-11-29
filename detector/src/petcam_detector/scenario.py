@@ -22,7 +22,7 @@ from petcam_detector import measure
 from petcam_detector.audio import HOP, RATE, WINDOW
 from petcam_detector.config import load_config
 from petcam_detector.detector import level_db
-from petcam_detector.main import DEFAULT_CONFIG, MODEL_PATH
+from petcam_detector.main import CONFIG_DEFAULTS, DEFAULT_CONFIG, MODEL_PATH
 from petcam_detector.sound_events import SoundEvents
 
 OUTPUT = measure.SAMPLES / "scenario.wav"
@@ -46,7 +46,7 @@ def main() -> None:
     wanted = {"dog", "glass_breaking", "footsteps", "keyboard_typing", "vacuum_cleaner"}
     clips = [r for r in rows if r["category"] in wanted]
     scores = measure.score_clips(clips)
-    settings = load_config(DEFAULT_CONFIG).events
+    settings = load_config(DEFAULT_CONFIG, CONFIG_DEFAULTS).events
     clip_windows = slice(int(measure.PAD_BEFORE_S * RATE / HOP), None)
 
     def files(category):

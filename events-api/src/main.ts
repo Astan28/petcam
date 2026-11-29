@@ -6,9 +6,11 @@ import { createDiscordNotifier } from './discord-notifier.ts';
 import { loadRules } from './rules.ts';
 
 const port = Number(process.env.PORT ?? 3000);
+// Her rules (config/rules.json, not in git) over the defaults that come with PetCam.
 const rulesPath = process.env.PETCAM_RULES ?? fileURLToPath(new URL('../../config/rules.json', import.meta.url));
+const defaultRulesPath = fileURLToPath(new URL('../../config/defaults/rules.json', import.meta.url));
 // Stops here with a message naming the problem if the rules file is wrong.
-const rules = loadRules(rulesPath);
+const rules = loadRules(rulesPath, defaultRulesPath);
 
 const webhookUrl = process.env.DISCORD_WEBHOOK_URL;
 // Without a webhook, alerts are only written to the log, so the API also runs without Discord.

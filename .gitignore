@@ -25,3 +25,6 @@ clips/
 
 # audio of the home: never commit
 detector/samples/
+
+# her own settings, made from config/defaults/ by setup: updates never touch them
+/config/*.json
