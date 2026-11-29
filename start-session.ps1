@@ -20,20 +20,54 @@ try {
         Push-Location "$root\web"; pnpm build; Pop-Location
     }
 
-    # IP Webcam asks for a login. It lives in .env, never in mediamtx.yml (which is committed), so
-    # add it to the camera address here and hand it to MediaMTX through its MTX_* override.
     $envFile = @{}
     if (Test-Path "$root\.env") {
         Get-Content "$root\.env" | Where-Object { $_ -match '^\s*([A-Z_]+)\s*=\s*(.*)$' } |
             ForEach-Object { $envFile[$Matches[1]] = $Matches[2].Trim().Trim('"', "'") }
     }
+
+    # The phone's address and IP Webcam's login live in .env, never in the committed
+    # mediamtx.yml: put them together here and hand them to MediaMTX through its MTX_* override.
+    $camera = $envFile['PETCAM_CAMERA_URL']
+    if (-not ($camera -match '^rtsp://(.+)$')) {
+        Write-Host 'Set PETCAM_CAMERA_URL in .env to the phone''s stream, e.g. rtsp://192.168.1.197:8080/h264_opus.sdp'
+        return
+    }
+    $cameraAddress = $Matches[1]
     if ($envFile['PETCAM_CAMERA_USER'] -and $envFile['PETCAM_CAMERA_PASSWORD']) {
-        $source = (Select-String -Path "$root\media\mediamtx.yml" -Pattern '^\s*source:\s*rtsp://(\S+)').Matches[0].Groups[1].Value
         $login = [uri]::EscapeDataString($envFile['PETCAM_CAMERA_USER']) + ':' +
             [uri]::EscapeDataString($envFile['PETCAM_CAMERA_PASSWORD'])
-        $env:MTX_PATHS_DOG_SOURCE = "rtsp://$login@$source"
+        $env:MTX_PATHS_DOG_SOURCE = "rtsp://$login@$cameraAddress"
     } else {
         Write-Host 'No camera login in .env (PETCAM_CAMERA_USER, PETCAM_CAMERA_PASSWORD): connecting without one.'
+        $env:MTX_PATHS_DOG_SOURCE = $camera
+    }
+
+    # With Tailscale set up (setup-tailscale.ps1), every device opens PetCam at the laptop's
+    # Tailscale address: tell the API where live view and footage are there, unless .env says so.
+    $remote = $null
+    $tailscaleState = $null
+    $tailscale = @("$env:ProgramFiles\Tailscale\tailscale.exe", (Get-Command tailscale -ErrorAction SilentlyContinue).Source) |
+        Where-Object { $_ -and (Test-Path $_) } | Select-Object -First 1
+    if ($tailscale) {
+        try {
+            $tailscaleState = ((& $tailscale status --json) -join "`n" | ConvertFrom-Json).BackendState
+            $serve = (& $tailscale serve status --json) -join "`n"
+            if ($tailscaleState -eq 'Running' -and $serve -match '127\.0\.0\.1:3000') {
+                $remote = 'https://' + ((& $tailscale status --json) -join "`n" | ConvertFrom-Json).Self.DNSName.TrimEnd('.')
+            }
+        } catch {
+            $remote = $null
+        }
+    }
+    $setForApi = @()
+    if ($remote) {
+        foreach ($pair in @(@('PETCAM_LIVE_URL', '/dog/'), @('PETCAM_PLAYBACK_URL', "$remote/playback"))) {
+            if (-not $envFile[$pair[0]]) {
+                Set-Item "Env:$($pair[0])" $pair[1]
+                $setForApi += $pair[0]
+            }
+        }
     }
 
     Write-Host 'Starting MediaMTX...'
@@ -53,7 +87,17 @@ try {
     }
 
     Write-Host ''
-    Write-Host 'PetCam is running. Web app: http://127.0.0.1:3000'
+    if ($remote) {
+        Write-Host "PetCam is running. Open $remote"
+        Write-Host '(on this laptop too, and on any phone or computer in your tailnet)'
+    } else {
+        Write-Host 'PetCam is running. Web app: http://127.0.0.1:3000 (this laptop only)'
+        if ($tailscale -and $tailscaleState -ne 'Running') {
+            Write-Host "Tailscale is not connected (state: $tailscaleState): open the Tailscale app, then start again."
+        } else {
+            Write-Host 'To watch from your phone, set up Tailscale once: .\setup-tailscale.ps1'
+        }
+    }
     Write-Host 'Close this window or press Ctrl+C to stop.'
     while ($true) {
         $gone = $started | Where-Object { $_.HasExited }
@@ -68,6 +112,7 @@ try {
     Start-Sleep -Seconds 3
     $started | Where-Object { -not $_.HasExited } | ForEach-Object { Stop-Process -Id $_.Id -Force -ErrorAction SilentlyContinue }
     [void][PetCam.Power]::SetThreadExecutionState($ES_CONTINUOUS)
-    # Don't leave the camera login in this terminal's environment after the session.
+    # Don't leave the camera login, or anything else set here, in this terminal after the session.
     Remove-Item Env:MTX_PATHS_DOG_SOURCE -ErrorAction SilentlyContinue
+    foreach ($name in $setForApi) { Remove-Item "Env:$name" -ErrorAction SilentlyContinue }
 }

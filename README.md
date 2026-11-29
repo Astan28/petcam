@@ -7,7 +7,7 @@ barking or entering a forbidden zone, logs them and sends notifications.
 [phone test](docs/phone-test.md) results). The API (events, alert rules, Discord alerts, system
 alerts, sessions), the web app and the sound detector (barking, crash or sudden noise, with YAMNet)
 are built and tested. The detector's thresholds are starting values until real recordings tune
-them. Not built yet: viewing from outside the home (Tailscale) and the forbidden zone.
+them. Viewing from anywhere goes through Tailscale. Not built yet: the forbidden zone.
 
 | Folder | Contents |
 |---|---|
@@ -21,13 +21,26 @@ them. Not built yet: viewing from outside the home (Tailscale) and the forbidden
 ## Running a session
 
 Needs Node 23.6 or newer, pnpm, uv, and MediaMTX in `media/bin/` (see step 1). Copy `.env.example`
-to `.env` and fill in what you have: the IP Webcam login goes there, never in `mediamtx.yml`.
+to `.env` and fill in what you have: the phone's stream address and IP Webcam login go there,
+never in `mediamtx.yml`.
 Without a Discord webhook, alerts are only logged. The detector downloads the YAMNet model (4 MB)
 on its first run.
 
 ```powershell
-.\start-session.ps1     # MediaMTX + API + detector + web app at http://127.0.0.1:3000; Ctrl+C to stop
+.\start-session.ps1     # MediaMTX + API + detector + web app; Ctrl+C to stop
 ```
+
+Without Tailscale, the web app is at http://127.0.0.1:3000 on this laptop only. To watch from your
+phone, at home or away: install Tailscale on the laptop and the phone, sign in with the same
+account, enable HTTPS certificates for the tailnet (admin page > DNS > HTTPS Certificates), then
+run once:
+
+```powershell
+.\setup-tailscale.ps1   # names the laptop "petcam" and serves PetCam to your tailnet only
+```
+
+From then on, every device in the tailnet opens https://petcam.<your-tailnet>.ts.net, this laptop
+included, and alerts carry footage links that work from anywhere.
 
 ## Development
 

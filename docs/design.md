@@ -1,6 +1,9 @@
 # Design and roadmap
 
-Proposed design; only the skeleton exists. The decisions behind it are in [notes.md](notes.md).
+Roadmap steps 1, 2 and 4 are built; step 2 was checked on a phone on mobile data (live view,
+footage, and a Discord alert's footage link). Steps 3 and 6 are built except for the recorded test clips: the
+detector's thresholds still need tuning on real recordings. See the [README](../README.md) for the status. The decisions behind the design are in
+[notes.md](notes.md).
 
 ```
 Camera phone (IP Webcam)
@@ -58,7 +61,7 @@ event crosses its threshold (for example barking for 20 seconds), not when it en
 - **Her:** a "Start PetCam" shortcut opens a window saying PetCam is running and opens the web app.
   Closing the window stops everything.
 - The phone stays mounted and plugged in with IP Webcam running.
-- A `check-setup.ps1` script checks Node, pnpm, uv, MediaMTX and the config on a new machine.
+- A `setup.ps1` script installs and checks everything on a new machine (roadmap step 8).
 
 ## Roadmap
 
@@ -72,13 +75,33 @@ event crosses its threshold (for example barking for 20 seconds), not when it en
 5. **Forbidden zone**, once the room layout is known.
 6. **Crash or sudden noise.**
 7. **Measure it**: a bigger set of recorded clips, counting missed events and false alarms.
-8. **Handover** to her laptop: setup check, desktop shortcut, her phone on Tailscale. Done when she
-   can start a session in under a minute.
+8. **Handover** to her laptop, with setup made easy for anyone (rung 1):
+   - a `Start PetCam.cmd` launcher and a desktop shortcut (no PowerShell script policy to fight);
+   - `setup.ps1`: installs Node, pnpm and uv with winget, downloads MediaMTX and checks its
+     checksum, installs and builds the app, and writes `.env` from a few questions;
+   - finds the phone by itself: IP Webcam names itself in its login challenge, so the setup scans
+     the home network for it and offers the address it found;
+   - tests what it was given: the camera login, and a test message to the Discord webhook;
+   - prints a QR code of the app's Tailscale address; a web app manifest lets the phone add
+     PetCam to its home screen like an app;
+   - the camera address lives in `.env` with its login, not in the committed `mediamtx.yml`;
+   - a "Run it yourself" guide in the README.
+
+   Done when she can start a session in under a minute.
 9. **Optional: destruction**, with a local vision-language model through Ollama (see Events). Only
    after the handover, so its speed is measured on the Dell G15 and its graphics card.
+10. **Setup in the browser** (rung 2): on first run the web app opens a setup wizard instead of the
+    live view: connect the camera (found or typed address, login, a Test button and a preview),
+    alerts (paste the webhook, Send test), and alert, log only or off per event type. The same
+    screens stay as the settings page, so nobody edits `.env`, `mediamtx.yml` or `rules.json` by
+    hand. The app has no login, so anyone in the tailnet can change settings: acceptable for a
+    home tailnet.
 
-Later: room changed, no movement, Web Push, using the GPU, a settings page, an AI summary of the
-day built from the event log.
+Not planned: a bundled Windows installer or Docker (rung 3). That is packaging work, worth it only
+if strangers start using PetCam.
+
+Later: room changed, no movement, Web Push, using the GPU, an AI summary of the day built from the
+event log.
 
 Python note: the laptop has Python 3.14. Check that the chosen audio and vision libraries support
 it before step 3; `uv` can pin an older version for the detector. Update uv first (`uv self update`).

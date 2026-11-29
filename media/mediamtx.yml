@@ -1,9 +1,10 @@
 # MediaMTX config, written for v1.23.0. Run from this folder: .\bin\mediamtx.exe mediamtx.yml
 
-# WebRTC: viewers watch here. Plain HTTP is enough for watching on the home network; only capturing
-# a camera in a browser needs HTTPS. Remote viewers get HTTPS through Tailscale (step 2).
+# WebRTC: viewers watch here. The page and its signalling listen on this PC only: phones reach them
+# through `tailscale serve` at /dog, with HTTPS (setup-tailscale.ps1). The video itself flows over
+# UDP 8189 on every interface, so phones can reach it directly over Tailscale.
 webrtc: true
-webrtcAddress: :8889
+webrtcAddress: 127.0.0.1:8889
 webrtcLocalUDPAddress: :8189
 webrtcEncryption: false
 
@@ -14,7 +15,7 @@ rtspTransports: [tcp]
 
 # Playback: serves any time range of a recording, e.g.
 # http://127.0.0.1:9996/get?path=dog&start=2026-12-25T12:00:00Z&duration=70
-# This PC only: phones reach it through `tailscale serve` (step 2).
+# This PC only: phones reach it through `tailscale serve` at /playback.
 playback: true
 playbackAddress: 127.0.0.1:9996
 
@@ -23,12 +24,12 @@ hls: false
 srt: false
 moq: false
 
-# No passwords yet: any device on the home network or in the Tailscale network can watch.
-# Narrow 192.168.0.0/16 to your own network, and add users before giving anyone else access.
+# Every request arrives from this PC: from the detector, or from `tailscale serve` passing on a
+# phone's request. Devices in the tailnet can reach PetCam; nothing else can.
 authInternalUsers:
   - user: any
     pass:
-    ips: ["127.0.0.1", "::1", "192.168.0.0/16", "100.64.0.0/10"]
+    ips: ["127.0.0.1", "::1"]
     permissions:
       - action: read
         path: dog
@@ -38,10 +39,9 @@ authInternalUsers:
 paths:
   dog:
     # MediaMTX pulls the stream from the IP Webcam app on the phone (H.264 video, Opus audio).
-    # IP Webcam asks for a login: keep it out of this file. start-session.ps1 adds
-    # PETCAM_CAMERA_USER and PETCAM_CAMERA_PASSWORD from .env to this address when it starts
-    # MediaMTX. See docs/step-1-live-video.md.
-    source: rtsp://192.168.1.197:8080/h264_opus.sdp
+    # The phone's address and login live in .env (PETCAM_CAMERA_URL, PETCAM_CAMERA_USER,
+    # PETCAM_CAMERA_PASSWORD): start-session.ps1 puts them in place of this placeholder.
+    source: rtsp://camera-address-from-env.invalid/h264_opus.sdp
     rtspTransport: tcp
     # Record the whole session (docs/adr/0001). The default recordPath writes to ./recordings/dog/
     # (ignored by git) and contains %f, which playback needs.
