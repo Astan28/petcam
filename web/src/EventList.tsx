@@ -13,7 +13,11 @@ const accent: Record<EventType, string> = {
 function EventCard({ event }: { event: PetEvent }) {
   const [open, setOpen] = useState(false);
   const title =
-    event.type === 'system' && event.reason ? (texts.problems[event.reason] ?? texts.eventTypes.system) : texts.eventTypes[event.type];
+    event.type === 'system' && event.reason
+      ? (texts.problems[event.reason] ?? texts.eventTypes.system)
+      : event.zone
+        ? texts.inZone(event.zone)
+        : texts.eventTypes[event.type];
   return (
     <li className={`rounded-xl border-l-4 bg-white p-4 shadow-sm ${accent[event.type]}`}>
       <div className="flex items-baseline justify-between gap-3">

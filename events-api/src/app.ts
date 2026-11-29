@@ -47,6 +47,7 @@ const reportSchema = {
       type: { enum: eventTypes },
       startedAt: { type: 'string', format: 'date-time' },
       confidence: { type: 'number', minimum: 0, maximum: 1 },
+      zone: { type: 'string', minLength: 1, maxLength: 40 },
     },
   },
 };
@@ -125,6 +126,7 @@ export function buildApp(deps: AppDeps, options: FastifyServerOptions = {}) {
           confidence: 1,
           alerted: false,
           reason: change.reason,
+          zone: null,
         };
         store.insert(event);
         openSystemEvents.set(change.reason, event.id);
@@ -157,7 +159,7 @@ export function buildApp(deps: AppDeps, options: FastifyServerOptions = {}) {
   app.get('/health', async () => ({ status: 'ok' }));
 
   app.post('/events', { schema: reportSchema }, async (request, reply) => {
-    const body = request.body as { type: EventType; startedAt: string; confidence: number };
+    const body = request.body as { type: EventType; startedAt: string; confidence: number; zone?: string };
     const event: StoredEvent = {
       id: randomUUID(),
       type: body.type,
@@ -166,6 +168,7 @@ export function buildApp(deps: AppDeps, options: FastifyServerOptions = {}) {
       confidence: body.confidence,
       alerted: false,
       reason: null,
+      zone: body.zone ?? null,
     };
     const decision = policy.evaluate(
       { id: event.id, type: body.type, startedAt: new Date(body.startedAt) },

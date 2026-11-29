@@ -1,4 +1,8 @@
 import assert from 'node:assert/strict';
+import { mkdtempSync, rmSync } from 'node:fs';
+import { DatabaseSync } from 'node:sqlite';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import { test } from 'node:test';
 import { at, buildTestApp, defaultRules, start } from './helpers.ts';
 
@@ -23,9 +27,44 @@ test('a reported event is stored and listed as ongoing', async () => {
     confidence: 0.9,
     alerted: false,
     reason: null,
+    zone: null,
     footageUrl: null,
   });
   await api.app.close();
+});
+
+test('a forbidden-zone event keeps the name of the zone the dog is in', async () => {
+  const api = buildTestApp();
+
+  await api.report({ type: 'forbidden-zone', startedAt: start.toISOString(), confidence: 0.6, zone: 'sofa' });
+  const events = await api.list();
+
+  assert.equal(events[0].zone, 'sofa');
+  await api.app.close();
+});
+
+test('a database made before zones existed keeps its events and takes zone names', async () => {
+  const dir = mkdtempSync(join(tmpdir(), 'petcam-test-'));
+  const databasePath = join(dir, 'petcam.db');
+  try {
+    const old = new DatabaseSync(databasePath);
+    old.exec(`create table events (id text primary key, type text not null, started_at text not null,
+      ended_at text, confidence real not null, alerted integer not null default 0, reason text)`);
+    old.prepare('insert into events values (?, ?, ?, ?, ?, ?, ?)').run('old', 'barking', at(-60).toISOString(), at(-50).toISOString(), 0.7, 0, null);
+    old.close();
+
+    const api = buildTestApp(undefined, { databasePath });
+    await api.report({ type: 'forbidden-zone', startedAt: start.toISOString(), confidence: 0.6, zone: 'sofa' });
+    const events = await api.list();
+    await api.app.close();
+
+    assert.deepEqual(
+      events.map((event) => [event.id === 'old' ? 'old' : 'new', event.zone]),
+      [['new', 'sofa'], ['old', null]],
+    );
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
 });
 
 test('a heartbeat after the threshold sends one alert and marks the event as alerted', async () => {

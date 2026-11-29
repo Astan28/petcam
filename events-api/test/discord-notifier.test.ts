@@ -28,6 +28,7 @@ const event = (overrides: Partial<StoredEvent> = {}): StoredEvent => ({
   confidence: 0.9,
   alerted: true,
   reason: null,
+  zone: null,
   ...overrides,
 });
 
@@ -74,6 +75,21 @@ test('each dog event type has its own wording', async () => {
   assert.deepEqual(
     discord.requests.map((request) => request.body.content),
     ['Dog in the forbidden zone since 12:05:31', 'Crash or sudden noise at 12:07:02'],
+  );
+});
+
+test('a forbidden-zone alert names the zone the dog is in', async () => {
+  const discord = fakeDiscord();
+  const notifier = createDiscordNotifier({ webhookUrl, timeZone: 'UTC', fetch: discord.fetch, sleep: discord.sleep });
+
+  await notifier.alert(event({ type: 'forbidden-zone', zone: 'sofa', startedAt: '2026-12-25T12:05:31.000Z' }));
+  await notifier.alert(
+    event({ type: 'forbidden-zone', zone: 'kitchen', startedAt: '2026-12-25T12:10:00.000Z', endedAt: '2026-12-25T12:10:42.000Z' }),
+  );
+
+  assert.deepEqual(
+    discord.requests.map((request) => request.body.content),
+    ['Dog in the forbidden zone "sofa" since 12:05:31', 'Dog in the forbidden zone "kitchen" at 12:10:00 (lasted 42 s)'],
   );
 });
 

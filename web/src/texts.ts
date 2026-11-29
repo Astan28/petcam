@@ -10,6 +10,7 @@ export const texts = {
     crash: 'Crash or sudden noise',
     system: 'PetCam problem',
   } satisfies Record<EventType, string>,
+  inZone: (zone: string) => `In the forbidden zone "${zone}"`,
   problems: {
     'detector-down': 'Detector not responding',
     'stream-lost': 'Camera stream lost',

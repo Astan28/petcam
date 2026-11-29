@@ -31,12 +31,13 @@ export function createDiscordNotifier(options: DiscordNotifierOptions): Notifier
       const problem = problems[event.reason ?? ''] ?? 'camera or detector not responding';
       return `PetCam problem since ${at(event.startedAt)}: ${problem}`;
     }
+    const label = event.zone ? `${labels[event.type]} "${event.zone}"` : labels[event.type];
     const text =
       event.type === 'crash'
         ? `Crash or sudden noise at ${at(event.startedAt)}`
         : event.endedAt
-          ? `${labels[event.type]} at ${at(event.startedAt)} (lasted ${duration(event.startedAt, event.endedAt)})`
-          : `${labels[event.type]} since ${at(event.startedAt)}`;
+          ? `${label} at ${at(event.startedAt)} (lasted ${duration(event.startedAt, event.endedAt)})`
+          : `${label} since ${at(event.startedAt)}`;
     if (!options.playbackUrl) return text;
     const withLink = `${text} - footage: ${footageUrl(options.playbackUrl, event)}`;
     return withLink.length <= discordContentLimit ? withLink : text;

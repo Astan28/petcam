@@ -8,6 +8,8 @@ export interface PetEvent {
   confidence: number;
   alerted: boolean;
   reason: string | null;
+  /** Only for forbidden-zone events: which zone the dog is in. */
+  zone: string | null;
   footageUrl: string | null;
 }
 

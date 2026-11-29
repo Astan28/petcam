@@ -9,6 +9,8 @@ export interface StoredEvent {
   alerted: boolean;
   /** Only for system events: what went wrong. */
   reason: string | null;
+  /** Only for forbidden-zone events: the name of the zone the dog is in. */
+  zone: string | null;
 }
 
 interface Row {
@@ -19,6 +21,7 @@ interface Row {
   confidence: number;
   alerted: number;
   reason: string | null;
+  zone: string | null;
 }
 
 const toEvent = (row: Row): StoredEvent => ({
@@ -29,6 +32,7 @@ const toEvent = (row: Row): StoredEvent => ({
   confidence: row.confidence,
   alerted: row.alerted === 1,
   reason: row.reason,
+  zone: row.zone,
 });
 
 export function createEventStore(databasePath: string) {
@@ -41,7 +45,8 @@ export function createEventStore(databasePath: string) {
       ended_at text,
       confidence real not null,
       alerted integer not null default 0,
-      reason text
+      reason text,
+      zone text
     );
     create table if not exists sessions (
       id integer primary key autoincrement,
@@ -49,12 +54,24 @@ export function createEventStore(databasePath: string) {
       ended_at text
     );
   `);
+  // Databases made before zones existed lack the column.
+  const columns = db.prepare('pragma table_info(events)').all() as unknown as Array<{ name: string }>;
+  if (!columns.some((column) => column.name === 'zone')) db.exec('alter table events add column zone text');
 
   return {
     insert(event: StoredEvent) {
       db.prepare(
-        'insert into events (id, type, started_at, ended_at, confidence, alerted, reason) values (?, ?, ?, ?, ?, ?, ?)',
-      ).run(event.id, event.type, event.startedAt, event.endedAt, event.confidence, event.alerted ? 1 : 0, event.reason);
+        'insert into events (id, type, started_at, ended_at, confidence, alerted, reason, zone) values (?, ?, ?, ?, ?, ?, ?, ?)',
+      ).run(
+        event.id,
+        event.type,
+        event.startedAt,
+        event.endedAt,
+        event.confidence,
+        event.alerted ? 1 : 0,
+        event.reason,
+        event.zone,
+      );
     },
     get(id: string): StoredEvent | undefined {
       const row = db.prepare('select * from events where id = ?').get(id) as unknown as Row | undefined;
