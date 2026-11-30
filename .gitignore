@@ -19,6 +19,7 @@ clips/
 *.onnx
 *.tflite
 *.part
+detector/models/
 
 # local databases and session logs
 *.db
