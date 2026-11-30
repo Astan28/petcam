@@ -10,8 +10,9 @@ I am building it as a portfolio project around three things: real-time video and
 inference on a live stream, and a TypeScript backend with a web app. It has a real user who is not
 a developer: the dog's owner.
 
-Status: the design is settled and a code skeleton exists. No video has been streamed yet; the first
-hardware test is planned for this week.
+Status: everything in "What it handles" is built and tested, with the phone streaming and the
+detectors measured on public datasets; the first run in the real room and the handover are next.
+See the [README](../README.md#status).
 
 ## What it handles
 
